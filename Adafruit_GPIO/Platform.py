@@ -67,7 +67,7 @@ def pi_revision():
         for line in infile:
             # Match a line of the form "Revision : 0002" while ignoring extra
             # info in front of the revsion (like 1000 when the Pi was over-volted).
-            match = re.match('Revision\s+:\s+.*(\w{4})$', line, flags=re.IGNORECASE)
+            match = re.match(r'Revision\s+:\s+.*(\w{4})$', line, flags=re.IGNORECASE)
             if match and match.group(1) in ['0000', '0002', '0003']:
                 # Return revision 1 if revision ends with 0000, 0002 or 0003.
                 return 1
@@ -87,13 +87,18 @@ def pi_version():
     # 2708 is pi 1
     # 2709 is pi 2
     # 2835 is pi 3 on 4.9.x kernel
+    # No Hardware line but a Raspberry Pi Model line is any pi on a 64-bit kernel
     # Anything else is not a pi.
     with open('/proc/cpuinfo', 'r') as infile:
         cpuinfo = infile.read()
     # Match a line like 'Hardware   : BCM2709'
-    match = re.search('^Hardware\s+:\s+(\w+)$', cpuinfo,
+    match = re.search(r'^Hardware\s+:\s+(\w+)$', cpuinfo,
                       flags=re.MULTILINE | re.IGNORECASE)
     if not match:
+        # 64-bit Raspberry Pi kernels have no Hardware line, only a line like
+        # 'Model : Raspberry Pi 5 Model B Rev 1.0'.
+        if re.search(r'^Model\s+:\s+Raspberry Pi', cpuinfo, flags=re.MULTILINE):
+            return 3
         # Couldn't find the hardware, assume it isn't a pi.
         return None
     if match.group(1) == 'BCM2708':
